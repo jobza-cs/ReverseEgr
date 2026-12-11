@@ -32,3 +32,7 @@ Change `bundleIdentifier` / `package` in `app.json` to your own first.
 - `npm test`: tests for the model.
 
 Answers are stored on the device with AsyncStorage. It is for entertainment and education, not medical advice.
+
+## Also in this repo
+
+- [`dawn/`](dawn/): Dawn, a habit-routine app with an onboarding quiz, a personalized plan, guided journeys and rituals.
