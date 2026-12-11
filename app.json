@@ -31,7 +31,8 @@
           "imageWidth": 120,
           "backgroundColor": "#0d0d0f"
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ]
   }
 }

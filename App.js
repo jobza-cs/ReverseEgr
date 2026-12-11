@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
+  Alert, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { QUESTIONS, LAB_FIELDS, estimate, bmi } from './src/model';
 
 const C = {
@@ -199,7 +200,9 @@ function Quiz({ profile, setProfile, onCancel, onDone }) {
   const total = QUESTIONS.length + 1;
   const fade = useRef(new Animated.Value(1)).current;
   const set = (k, v) => setProfile((p) => ({ ...p, [k]: v }));
-  const setBirth = (k, v) => setProfile((p) => ({ ...p, birth: { ...p.birth, [k]: v.replace(/\D/g, '') } }));
+  const setBirth = (date) => setProfile((p) => ({
+    ...p, birth: { d: String(date.getDate()), m: String(date.getMonth() + 1), y: String(date.getFullYear()) },
+  }));
 
   const go = (n) => {
     fade.setValue(0);
@@ -227,11 +230,7 @@ function Quiz({ profile, setProfile, onCancel, onDone }) {
             <Card>
               <Text style={s.h2}>The basics</Text>
               <Text style={[s.label, { marginTop: 14 }]}>Date of birth</Text>
-              <View style={s.row}>
-                <Field label="Day" value={profile.birth.d} onChangeText={(v) => setBirth('d', v)} placeholder="DD" maxLength={2} style={{ flex: 1, marginTop: 4 }} />
-                <Field label="Month" value={profile.birth.m} onChangeText={(v) => setBirth('m', v)} placeholder="MM" maxLength={2} style={{ flex: 1, marginTop: 4 }} />
-                <Field label="Year" value={profile.birth.y} onChangeText={(v) => setBirth('y', v)} placeholder="YYYY" maxLength={4} style={{ flex: 1.4, marginTop: 4 }} />
-              </View>
+              <BirthdayPicker value={birthdateOf(profile.birth)} onChange={setBirth} />
               <Text style={[s.label, { marginTop: 14 }]}>Sex at birth</Text>
               <View style={s.seg}>
                 {[['female', 'Female'], ['male', 'Male'], ['other', 'Prefer not to say']].map(([v, l]) => (
@@ -266,6 +265,87 @@ function Quiz({ profile, setProfile, onCancel, onDone }) {
         </Animated.View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/* ---------- birthday picker ---------- */
+
+const MIN_BIRTH = new Date(1900, 0, 1);
+const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const longDate = (d) => d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+
+function BirthdayPicker({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const today = new Date();
+  const fallback = new Date(today.getFullYear() - 30, today.getMonth(), today.getDate());
+
+  if (Platform.OS === 'web') {
+    // react-native-web renders through react-dom, so a native <input type="date"> works here.
+    return (
+      <input
+        type="date"
+        aria-label="Date of birth"
+        value={value ? isoDay(value) : ''}
+        min={isoDay(MIN_BIRTH)}
+        max={isoDay(today)}
+        onChange={(e) => {
+          const [y, m, d] = e.target.value.split('-').map(Number);
+          if (y && m && d) onChange(new Date(y, m - 1, d));
+        }}
+        style={{
+          marginTop: 6, padding: '12px 14px', borderRadius: 14, border: `2px solid ${C.line}`,
+          background: '#fffdf6', fontSize: 16, color: C.ink, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', width: '100%', boxSizing: 'border-box',
+        }}
+      />
+    );
+  }
+
+  const show = () => {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: value || fallback, mode: 'date', maximumDate: today, minimumDate: MIN_BIRTH,
+        onValueChange: (_e, d) => d && onChange(d),
+      });
+    } else {
+      setDraft(value || fallback);
+      setOpen(true);
+    }
+  };
+
+  return (
+    <>
+      <Pressable onPress={show} style={[s.input, s.dateBtn]} accessibilityRole="button" accessibilityLabel="Date of birth">
+        <Text style={{ fontSize: 16, color: value ? C.ink : '#b3aa92' }}>{value ? longDate(value) : 'Choose your birthday'}</Text>
+        <Text style={{ fontSize: 18 }}>📅</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable style={s.sheetBackdrop} onPress={() => setOpen(false)} />
+        <View style={s.sheet}>
+          <View style={s.sheetHead}>
+            <Pressable onPress={() => setOpen(false)} style={{ padding: 8 }}>
+              <Text style={{ color: C.muted, fontSize: 16 }}>Cancel</Text>
+            </Pressable>
+            <Text style={s.b}>Date of birth</Text>
+            <Pressable onPress={() => { onChange(draft); setOpen(false); }} style={{ padding: 8 }}>
+              <Text style={{ color: C.accent, fontWeight: '700', fontSize: 16 }}>Done</Text>
+            </Pressable>
+          </View>
+          {draft && (
+            <DateTimePicker
+              value={draft}
+              mode="date"
+              display="spinner"
+              themeVariant="light"
+              textColor={C.ink}
+              maximumDate={today}
+              minimumDate={MIN_BIRTH}
+              onValueChange={(_e, d) => d && setDraft(d)}
+            />
+          )}
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -488,6 +568,13 @@ const s = StyleSheet.create({
     backgroundColor: '#fffdf6', fontSize: 16, color: C.ink,
   },
   row: { flexDirection: 'row', gap: 12 },
+  dateBtn: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
+  sheet: { backgroundColor: C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 34 },
+  sheetHead: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: 16, paddingTop: 8, borderBottomWidth: 1, borderColor: C.line,
+  },
   seg: { flexDirection: 'row', gap: 8, marginTop: 6 },
   segBtn: { flex: 1, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 14, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' },
   segText: { fontSize: 14, color: C.ink, textAlign: 'center' },
