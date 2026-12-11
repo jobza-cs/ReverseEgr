@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Lifespan Lab",
+    "slug": "lifespan-lab",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0d0d0f",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.lifespanlab"
+    },
+    "android": {
+      "package": "com.example.lifespanlab",
+      "adaptiveIcon": {
+        "backgroundColor": "#3fa7e0",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "backgroundColor": "#0d0d0f"
+        }
+      ]
+    ]
+  }
+}
