@@ -37,3 +37,7 @@ npx expo start --web    # or open it in a browser
 - `src/lib/data.ts`: habits and journeys, including the letters.
 - `src/lib/quiz.ts`: quiz steps and `buildPlan()`, which turns answers into a journey, first habit and insights.
 - `src/lib/store.tsx`: app state, persistence, streaks.
+
+## Screenshots
+
+See `docs/`: `onboarding-1.png`, `onboarding-2.png`, `app-1.png`, `app-2.png`.
